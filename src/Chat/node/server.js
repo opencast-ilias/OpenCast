@@ -109,27 +109,12 @@ function initServer(server) {
 
     /**
      * get profile picture of user
+     *
+     * Since ILIAS 10, profile pictures are kept in the resource storage, which can not be read from here.
+     * The chat therefore always shows the default picture.
      */
     app.get('/srchat/get_profile_picture/:usr_id', function (req, res) {
-        var usr_id = req.params.usr_id;
-        // usr_id must be a plain integer; reject anything else to avoid path traversal.
-        if (!/^\d+$/.test(usr_id)) {
-            res.sendFile(ilias_installation_dir + "/templates/default/images/no_photo_xsmall.jpg");
-            return;
-        }
-        var path = ilias_installation_dir + "/data/" + client_id + "/usr_images/usr_" + usr_id + "_xsmall.jpg";
-        try {
-            if (fs.existsSync(path)) {
-                res.sendFile(path);
-            } else {
-                // fallback picture
-                res.sendFile(ilias_installation_dir + "/templates/default/images/no_photo_xsmall.jpg")
-            }
-        } catch (err) {
-            console.error(err);
-            // fallback picture
-            res.sendFile(ilias_installation_dir + "/templates/default/images/no_photo_xsmall.jpg")
-        }
+        res.sendFile(ilias_installation_dir + '/public/assets/images/placeholder/no_photo_xsmall.jpg');
     });
 
     /**

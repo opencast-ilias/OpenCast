@@ -14,7 +14,7 @@ var QueryUtils = {
         var fs = require('fs'),
             ini = require('ini'),
             util = require('util');
-        var client_ini = ini.parse(fs.readFileSync(ilias_installation_dir + '/data/' + client_id + '/client.ini.php', 'utf-8'));
+        var client_ini = ini.parse(fs.readFileSync(ilias_installation_dir + '/public/data/' + client_id + '/client.ini.php', 'utf-8'));
         this.con = this.mysql.createPool({
             host: client_ini.db.host,
             user: client_ini.db.user,
