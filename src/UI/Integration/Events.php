@@ -8,7 +8,6 @@ use ILIAS\UI\Renderer;
 use srag\Plugins\Opencast\Container\Container;
 use srag\Plugins\Opencast\Model\Event\EventAPIRepository;
 use srag\Plugins\Opencast\Model\Event\Event;
-use srag\Plugins\Opencast\Model\Config\PluginConfig;
 use ILIAS\UI\Component\Item\Item;
 use srag\Plugins\Opencast\Model\Series\SeriesAPIRepository;
 use ILIAS\UI\Component\Panel\Panel;
@@ -338,21 +337,7 @@ class Events implements RecordToEntity
 
     protected function buildStatusComponents(Event $record, EventActionParameters $parameters, Entity $entity): Entity
     {
-        $status_label = $this->translate('event_state_' . strtolower($record->getProcessingState()));
-        // The "scheduled live stream" label contains a %s placeholder for the time from which the
-        // stream can be opened. Fill it (the legacy renderer does this; the new UI did not, so the
-        // raw "%s" was shown). See #498.
-        if (
-            $record->getProcessingState() === Event::STATE_LIVE_SCHEDULED
-            && str_contains($status_label, '%s')
-            && $record->getScheduling() !== null
-        ) {
-            $minutes_before_live = (int) PluginConfig::getConfig(PluginConfig::F_START_X_MINUTES_BEFORE_LIVE);
-            $open_from = $record->getScheduling()->getStart()
-                ->modify("-{$minutes_before_live} minutes")
-                ->setTimezone($this->userTimeZone());
-            $status_label = sprintf($status_label, $open_from->format('d.m.Y, H:i'));
-        }
+        $status_label = $this->statusLabel($record);
         $status_label_short = $this->shortenText(
             $status_label,
             (int) ($this->settings_resolver->resolve(EventSettings::STATUS_MAX_LENGTH) ?? 42)
@@ -399,6 +384,31 @@ class Events implements RecordToEntity
         return $entity->withReactions(
             $status_tag
         );
+    }
+
+    /**
+     * The label of a live event only says whether it can be joined right now (exactly when the join
+     * action is offered) or not yet. The plugin cannot know whether the stream really runs, so the
+     * label claims nothing about it. When it can be joined is shown in the date metadata. See #588.
+     */
+    private function statusLabel(Event $record): string
+    {
+        $processing_state = $record->getProcessingState();
+
+        if (in_array($processing_state, [Event::STATE_LIVE_SCHEDULED, Event::STATE_LIVE_RUNNING], true)) {
+            return $this->translate(
+                $record->isLiveJoinable($this->minutesBeforeLive())
+                    ? 'event_state_live_running'
+                    : 'event_state_live_scheduled'
+            );
+        }
+
+        return $this->translate('event_state_' . strtolower($processing_state));
+    }
+
+    private function minutesBeforeLive(): int
+    {
+        return (int) ($this->settings_resolver->resolve(EventSettings::START_X_MINUTES_BEFORE_LIVE) ?? 0);
     }
 
     private function shortenText(string $text, int $max_length = 100): string
