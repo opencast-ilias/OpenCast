@@ -260,6 +260,7 @@ event_state_recording#:#Is currently being recorded, not visible to students.
 event_state_live_scheduled#:#Scheduled Live Stream
 event_state_live_offline#:#Scheduled live Stream (Offline), not visible to students.
 event_state_live_running#:#Live Stream: Join Now
+event_live_join_from#:#Join from:
 event_title#:#Title
 event_update#:#Save
 event_updateOwner#:#Update owner

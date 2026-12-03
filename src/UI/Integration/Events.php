@@ -226,7 +226,7 @@ class Events implements RecordToEntity
 
         $main_properties_simple = [];
 
-        $main_properties_simple[$this->translate("event_date")] = $this->formatDate($record->getStart());
+        $main_properties_simple[$this->translate("event_date")] = $this->formatEventDate($record);
 
         if (in_array(EventSettingsValueResolver::MD_PRESENTER, $shown, true)) {
             $main_properties_simple[$this->translate("event_presenter")] = implode(", ", $record->getPresenter());
@@ -404,6 +404,34 @@ class Events implements RecordToEntity
         }
 
         return $this->translate('event_state_' . strtolower($processing_state));
+    }
+
+    /**
+     * Scheduled events show their period, "31. Dec 2026, 13:00 - 14:00". Live streams that can be
+     * joined before they start add when, "31. Dec 2026, 13:00 - 14:00 (Join from: 12:55)". All other
+     * events show their start. See #588.
+     */
+    private function formatEventDate(Event $record): string
+    {
+        $scheduling = $record->getScheduling();
+        $end = $scheduling?->getEnd();
+        if ($scheduling === null || $end === null) {
+            return $this->formatDate($record->getStart());
+        }
+
+        $period = $this->formatPeriod($scheduling->getStart(), $end);
+
+        $minutes_before_live = $this->minutesBeforeLive();
+        if ($minutes_before_live <= 0 || !$record->isLiveEvent()) {
+            return $period;
+        }
+
+        $joinable_from = $record->getLiveJoinableFrom($minutes_before_live);
+        if ($joinable_from === null) {
+            return $period;
+        }
+
+        return $period . ' (' . $this->translate('event_live_join_from') . ' ' . $this->formatTime($joinable_from) . ')';
     }
 
     private function minutesBeforeLive(): int

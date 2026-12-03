@@ -260,6 +260,7 @@ event_state_recording#:#Wird momentan Aufgezeichnet, für Studierende nicht sich
 event_state_live_scheduled#:#Geplante Live-Übertragung
 event_state_live_offline#:#Geplante Live-Aufzeichnung (Offline), für Studierende nicht sichtbar.
 event_state_live_running#:#Live-Übertragung: Beitritt jetzt möglich
+event_live_join_from#:#Beitritt ab:
 event_title#:#Titel
 event_update#:#Speichern
 event_updateOwner#:#/in speichern
