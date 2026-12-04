@@ -45,6 +45,8 @@ class ChatHistoryGUI
     {
         $template = new ilTemplate($this->plugin->getDirectory() . '/templates/default/Chat/history.html', true, true);
         $users = [];
+        // profile pictures are not shown in the chat (see the chat server), only the default picture
+        $picture_path = \ilUtil::getImagePath('placeholder/no_photo_xsmall.jpg');
         foreach (
             MessageAR::where(['chat_room_id' => $this->chat_room_id])->orderBy('sent_at', 'ASC')->get() as $message
         ) {
@@ -63,10 +65,6 @@ class ChatHistoryGUI
             }
             $template->setVariable('PUBLIC_NAME', $user->hasPublicProfile() ? $user->getFullname() : $user->getLogin());
             $template->setVariable('SENT_AT', date('H:i', strtotime((string) $message->getSentAt())));
-            $profile_picture_path = './data/' . CLIENT_ID . '/usr_images/usr_' . $message->getUsrId() . '_xsmall.jpg';
-            $picture_path = is_file(
-                $profile_picture_path
-            ) ? $profile_picture_path : './templates/default/images/no_photo_xsmall.jpg';
             $template->setVariable('PROFILE_PICTURE_PATH', $picture_path);
             $template->parseCurrentBlock();
         }
