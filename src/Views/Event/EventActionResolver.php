@@ -208,24 +208,14 @@ class EventActionResolver extends BaseActionResolver implements EventActionTarge
             $accessible = true;
         }
 
-        if ($event->isLiveEvent()) {
-            if ($processing_state === Event::STATE_LIVE_RUNNING) {
-                $accessible = true;
-            }
-            if ($processing_state === Event::STATE_LIVE_SCHEDULED) {
-                $scheduling = $event->getScheduling();
-                if ($scheduling === null || $scheduling->getStart() === null || $scheduling->getEnd() === null) {
-                    return false;
-                }
-                $start = $scheduling->getStart()->getTimestamp();
-                $accessible_before_start = (int) (($settings?->resolve(
-                        EventSettings::START_X_MINUTES_BEFORE_LIVE
-                    ) ?? 0)) * 60;
-                $accessible_from = $start - $accessible_before_start;
-                $accessible_to = $scheduling->getEnd()->getTimestamp();
-                $now = time();
-                $accessible = ($accessible_from <= $now) && ($accessible_to >= $now);
-            }
+        // The same rule decides whether the status label of a live event says "Join Now" (#588).
+        if (
+            $event->isLiveEvent()
+            && in_array($processing_state, [Event::STATE_LIVE_RUNNING, Event::STATE_LIVE_SCHEDULED], true)
+        ) {
+            $accessible = $event->isLiveJoinable(
+                (int) ($settings?->resolve(EventSettings::START_X_MINUTES_BEFORE_LIVE) ?? 0)
+            );
         }
 
         return $accessible;

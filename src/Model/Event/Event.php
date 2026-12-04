@@ -353,6 +353,51 @@ class Event
     }
 
     /**
+     * The moment from which a scheduled live stream can be joined: the scheduled start minus the
+     * "Enter before start" lead time. Null if the event carries no scheduling.
+     */
+    public function getLiveJoinableFrom(int $minutes_before_live): ?DateTimeImmutable
+    {
+        $start = $this->getScheduling()?->getStart();
+        if ($start === null) {
+            return null;
+        }
+
+        return $start->modify('-' . max(0, $minutes_before_live) . ' minutes') ?: $start;
+    }
+
+    /**
+     * Whether a live event can be joined right now, which is exactly when the join (play) action is
+     * offered: while Opencast reports it as recording, or while a scheduled one is inside its window
+     * (scheduled start minus "Enter before start" up to the scheduled end). This only looks at the
+     * data Opencast delivered, never at the state of the streaming server. See #588.
+     */
+    public function isLiveJoinable(int $minutes_before_live, ?DateTimeImmutable $now = null): bool
+    {
+        if (!$this->isLiveEvent()) {
+            return false;
+        }
+
+        $processing_state = $this->getProcessingState();
+        if ($processing_state === self::STATE_LIVE_RUNNING) {
+            return true;
+        }
+        if ($processing_state !== self::STATE_LIVE_SCHEDULED) {
+            return false;
+        }
+
+        $joinable_from = $this->getLiveJoinableFrom($minutes_before_live);
+        $joinable_to = $this->getScheduling()?->getEnd();
+        if ($joinable_from === null || $joinable_to === null) {
+            return false;
+        }
+
+        $now = ($now ?? new DateTimeImmutable())->getTimestamp();
+
+        return $joinable_from->getTimestamp() <= $now && $joinable_to->getTimestamp() >= $now;
+    }
+
+    /**
      * Checks whether the event is in running state by looking into the status.
      * @return bool whether it is running or not
      */
