@@ -54,8 +54,8 @@ class MDParser
         foreach ($data as $key => $entry) {
             $field_data = match ($key) {
                 "presenter" => (object) [
-                    "id" => "presenter",
-                    "value" => is_array($entry) ? implode(', ',$entry) : $entry
+                    "id" => "creator",
+                    "value" => $entry
                 ],
                 "is_part_of" => (object) [
                     "id" => "isPartOf",
@@ -63,6 +63,10 @@ class MDParser
                 ],
                 "start" => (object) [
                     "id" => "startDate",
+                    "value" => $entry
+                ],
+                "creator" => (object) [
+                    "id" => "technical_creator",
                     "value" => $entry
                 ],
                 default => (object) [
