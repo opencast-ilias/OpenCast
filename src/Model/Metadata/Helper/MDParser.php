@@ -57,16 +57,16 @@ class MDParser
                     "id" => "creator",
                     "value" => $entry
                 ],
-                "creator" => (object) [
-                    "id" => "publisher",
-                    "value" => $entry
-                ],
                 "is_part_of" => (object) [
                     "id" => "isPartOf",
                     "value" => $entry
                 ],
                 "start" => (object) [
                     "id" => "startDate",
+                    "value" => $entry
+                ],
+                "creator" => (object) [
+                    "id" => "technical_creator",
                     "value" => $entry
                 ],
                 default => (object) [
