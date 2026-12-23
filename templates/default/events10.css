@@ -139,6 +139,27 @@ dd {
     display: inline-block;
 }
 
+/* Below the core's `small` breakpoint the list entity switches to the same limited-space design as
+   the grid card: the thumbnail moves on top and the core lets the image bleed over the padding.
+   For a playable event the anchor shrinks to fit its content there, so the image measured its bleed
+   against the anchor and ended up inset. Same as in the grid, the bleed moves to the anchor. */
+@media (max-width: 768px) {
+    .c-listing-entity .c-entity__secondary-identifier.--image a.playable {
+        display: block;
+        aspect-ratio: 16 / 9;
+        width: calc(100% + 30px);
+        margin-left: -15px;
+        margin-top: -9px;
+    }
+
+    .c-listing-entity .c-entity__secondary-identifier.--image a.playable img {
+        display: block;
+        width: 100%;
+        max-width: unset;
+        margin: 0;
+    }
+}
+
 /* The image carries the ratio itself instead of filling the anchor with `height: 100%`: the anchor
    only gets its height from its own aspect-ratio, which a percentage height does not resolve
    against, so the image fell back to the format of the thumbnail (3/2 for a 1080x720 video, say)
