@@ -40,12 +40,55 @@ trait Commons
         return $this->container->translator()->translate($key);
     }
 
+    /**
+     * "31. Dec 2026, 13:00" in the language, timezone and time format of the current user.
+     */
     public function formatDate(string|\DateTimeInterface $date): string
     {
         if (is_string($date)) {
             $date = new \DateTimeImmutable($date);
         }
-        return $date->setTimezone($this->userTimeZone())->format('d. M Y, H:i');
+        return $this->withAbsoluteDates(
+            fn(): string => \ilDatePresentation::formatDate($this->toIlDateTime($date))
+        );
+    }
+
+    /**
+     * "31. Dec 2026, 13:00 - 14:00" (or both dates if the period spans several days) in the language,
+     * timezone and time format of the current user. See #588.
+     */
+    public function formatPeriod(\DateTimeInterface $start, \DateTimeInterface $end): string
+    {
+        return $this->withAbsoluteDates(
+            fn(): string => \ilDatePresentation::formatPeriod($this->toIlDateTime($start), $this->toIlDateTime($end))
+        );
+    }
+
+    /**
+     * "13:00" (or "1:00pm") in the timezone and time format of the current user.
+     */
+    public function formatTime(\DateTimeInterface $date): string
+    {
+        return \ilDatePresentation::formatDate($this->toIlDateTime($date), true);
+    }
+
+    private function toIlDateTime(\DateTimeInterface $date): \ilDateTime
+    {
+        return new \ilDateTime($date->getTimestamp(), IL_CAL_UNIX);
+    }
+
+    /**
+     * Event dates are always shown as dates, never as "Today" or "Tomorrow".
+     */
+    private function withAbsoluteDates(callable $format): string
+    {
+        $use_relative_dates = \ilDatePresentation::useRelativeDates();
+        \ilDatePresentation::setUseRelativeDates(false);
+        try {
+            return $format();
+        } finally {
+            \ilDatePresentation::setUseRelativeDates($use_relative_dates);
+        }
     }
 
     /**
