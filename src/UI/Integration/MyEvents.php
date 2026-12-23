@@ -52,6 +52,12 @@ class MyEvents implements DataRetrieval
      */
     private SeriesAPIRepository $series_repository;
     private ?array $event_cache = null;
+    /**
+     * Events matching the filter for the title, loaded once per request for the count and the rows
+     * @var Event[]|null
+     */
+    private ?array $title_filtered_events = null;
+    private string $title_filtered_sort = '';
     private ?URI $target_url = null;
     private string $parameter_name = 'event_id';
     /**
@@ -444,24 +450,31 @@ class MyEvents implements DataRetrieval
             // The filter for the title is sent as 'textFilter', which Opencast applies to all fields
             // (series, presenters, ...). Its 'title' filter only matches whole titles. So the events are
             // narrowed by 'textFilter' and then filtered by their title here, which also means the
-            // pagination has to happen here, see OpencastPageComponent#59.
+            // pagination has to happen here, see OpencastPageComponent#59. The table asks for the count
+            // first and then for the rows (maybe in another order), so the events are only loaded once.
             $title_filter = $filter['textFilter'] ?? null;
             if (is_string($title_filter) && $title_filter !== '') {
-                $events = $this->event_repository->getFiltered(
-                    $filter,
-                    '',
-                    [$xoct_user->getUserRoleName()],
-                    0,
-                    self::MAX_EVENTS,
-                    "$sort:$order",
-                    true
-                );
-                $events = array_values(array_filter(
-                    $events,
-                    static fn(Event $event): bool => mb_stripos($event->getTitle(), $title_filter) !== false
-                ));
+                if ($this->title_filtered_events === null) {
+                    $events = $this->event_repository->getFiltered(
+                        $filter,
+                        '',
+                        [$xoct_user->getUserRoleName()],
+                        0,
+                        self::MAX_EVENTS,
+                        "$sort:$order",
+                        true
+                    );
+                    $this->title_filtered_events = array_values(array_filter(
+                        $events,
+                        static fn(Event $event): bool => mb_stripos($event->getTitle(), $title_filter) !== false
+                    ));
+                    $this->title_filtered_sort = "$sort:$order";
+                } elseif ($this->title_filtered_sort !== "$sort:$order") {
+                    $this->title_filtered_events = $this->sortEvents($this->title_filtered_events, $sort, $order);
+                    $this->title_filtered_sort = "$sort:$order";
+                }
 
-                return array_slice($events, $offset, $limit);
+                return array_slice($this->title_filtered_events, $offset, $limit);
             }
 
             $events = $this->event_repository->getFiltered(
@@ -485,5 +498,24 @@ class MyEvents implements DataRetrieval
         });*/
 
         return $events;
+    }
+
+    /**
+     * Sorts already loaded events like Opencast does for the sortable columns of the table.
+     *
+     * @param Event[] $events
+     * @return Event[]
+     */
+    private function sortEvents(array $events, string $sort, string $order): array
+    {
+        $value = match ($sort) {
+            'date' => static fn(Event $event): string => $event->getStart()->format('Y-m-d H:i:s'),
+            'series_name' => fn(Event $event): string => mb_strtolower($this->getSeriesName($event)),
+            'presenter' => static fn(Event $event): string => mb_strtolower(implode(', ', $event->getPresenter())),
+            default => static fn(Event $event): string => mb_strtolower($event->getTitle()),
+        };
+        usort($events, static fn(Event $a, Event $b): int => strcmp($value($a), $value($b)));
+
+        return strtoupper($order) === 'DESC' ? array_reverse($events) : $events;
     }
 }
