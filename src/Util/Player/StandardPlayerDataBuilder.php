@@ -29,6 +29,11 @@ class StandardPlayerDataBuilder extends PlayerDataBuilder
         LocaleTrait::getLocaleString as _getLocaleString;
     }
 
+    /**
+     * Seconds to wait for the MPEG7 catalog (slide texts), so an unreachable server doesn't hold up the player.
+     */
+    private const MPEG7_CATALOG_TIMEOUT = 5;
+
     public function getLocaleString(string $string, ?string $module = '', ?string $fallback = null): string
     {
         return $this->_getLocaleString($string, empty($module) ? 'config_paella_player' : $module, $fallback);
@@ -78,9 +83,13 @@ class StandardPlayerDataBuilder extends PlayerDataBuilder
         ];
 
         $frame_list_raw = $this->buildSegments($this->event);
-        if ((bool) PluginConfig::getConfig(PluginConfig::F_PAELLA_OCR_TEXT_ENABLE) &&
-            ($frame_list_raw = $this->addMpeg7Metadata($this->event, $frame_list_raw))) {
-            $data['transcriptions'] = array_values($frame_list_raw);
+        if ((bool) PluginConfig::getConfig(PluginConfig::F_PAELLA_OCR_TEXT_ENABLE)) {
+            // Without the slide texts (e.g. the MPEG7 catalog can't be loaded) the frame list stays as it is, see #637.
+            $frame_list_with_text = $this->addMpeg7Metadata($this->event, $frame_list_raw);
+            if ($frame_list_with_text !== []) {
+                $frame_list_raw = $frame_list_with_text;
+                $data['transcriptions'] = array_values($frame_list_raw);
+            }
         }
         $data['frameList'] = array_values($frame_list_raw);
 
@@ -491,7 +500,7 @@ class StandardPlayerDataBuilder extends PlayerDataBuilder
                     }
                 }
             }
-        } catch (xoctException $e) {
+        } catch (\Throwable $e) {
             xoctLog::getInstance()->writeWarning('adding text segments failed: ' . $e->getMessage());
         }
         return $frame_list_raw;
@@ -499,24 +508,36 @@ class StandardPlayerDataBuilder extends PlayerDataBuilder
 
     /**
      * Loads the XML MPEG7 Catalog from publication url.
+     * The slide texts are optional: if the catalog can't be loaded (e.g. a certificate error on the
+     * distribution server, see #637), the player must still work, so any error only ends up in the log.
      *
      * @param string $mpeg7_catalog_url the url driven from "mpeg7_catalog" publication
      *
      * @return \DOMDocument|null the DOMDocument object or null
-     * @throws xoctException
      */
     protected function loadMpeg7CatalogXML(string $mpeg7_catalog_url): ?\DOMDocument
     {
-        $mpeg7_catalog_dom_xml = null;
         if (empty($mpeg7_catalog_url)) {
-            return $mpeg7_catalog_dom_xml;
+            return null;
         }
         try {
+            $mpeg7_catalog_xml = file_get_contents(
+                $mpeg7_catalog_url,
+                false,
+                stream_context_create(['http' => ['timeout' => self::MPEG7_CATALOG_TIMEOUT]])
+            );
+            if (!is_string($mpeg7_catalog_xml) || $mpeg7_catalog_xml === '') {
+                xoctLog::getInstance()->writeWarning('loading mpeg7 catalog failed: no content from ' . $mpeg7_catalog_url);
+                return null;
+            }
             $mpeg7_catalog_dom_xml = new \DOMDocument('1.0', 'UTF-8');
-            $mpeg7_catalog_dom_xml->loadXML(file_get_contents($mpeg7_catalog_url));
-        } catch (xoctException $e) {
+            if (!$mpeg7_catalog_dom_xml->loadXML($mpeg7_catalog_xml)) {
+                xoctLog::getInstance()->writeWarning('loading mpeg7 catalog failed: invalid XML from ' . $mpeg7_catalog_url);
+                return null;
+            }
+        } catch (\Throwable $e) {
             xoctLog::getInstance()->writeWarning('loading mpeg7 catalog failed: ' . $e->getMessage());
-            $mpeg7_catalog_dom_xml = null;
+            return null;
         }
 
         return $mpeg7_catalog_dom_xml;
