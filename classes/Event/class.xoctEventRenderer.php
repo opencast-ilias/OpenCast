@@ -605,6 +605,7 @@ class xoctEventRenderer
             Event::STATE_READY_FOR_CUTTING,
             Event::STATE_OFFLINE,
             Event::STATE_FAILED,
+            Event::STATE_UNKNOWN,
             Event::STATE_SCHEDULED,
             Event::STATE_SCHEDULED_OFFLINE,
             Event::STATE_LIVE_RUNNING,

@@ -33,6 +33,15 @@ class Event
     public const STATE_LIVE_SCHEDULED = 'LIVE_SCHEDULED';
     public const STATE_LIVE_RUNNING = 'LIVE_RUNNING';
     public const STATE_LIVE_OFFLINE = 'LIVE_OFFLINE';
+    /**
+     * Any state of Opencast the plugin doesn't know (e.g. PAUSED), see #461
+     */
+    public const STATE_UNKNOWN = 'UNKNOWN';
+
+    /**
+     * Opencast workflow states which mean that the processing failed or is failing, see #461
+     */
+    private const OPENCAST_FAILED_STATES = ['STOPPED', 'FAILING'];
 
     /**
      * @var array
@@ -53,6 +62,7 @@ class Event
         Event::STATE_LIVE_SCHEDULED => 'scheduled',
         Event::STATE_LIVE_RUNNING => 'info',
         Event::STATE_LIVE_OFFLINE => 'info',
+        Event::STATE_UNKNOWN => 'danger',
     ];
     /**
      * @var PublicationSelector
@@ -182,6 +192,13 @@ class Event
                     );
                 }
                 break;
+        }
+
+        // States the plugin doesn't know must not break the rendering of the whole series, see #461
+        if (in_array($this->processing_state, self::OPENCAST_FAILED_STATES, true)) {
+            $this->setProcessingState(self::STATE_FAILED);
+        } elseif (!array_key_exists($this->processing_state, self::$state_mapping)) {
+            $this->setProcessingState(self::STATE_UNKNOWN);
         }
 
         $this->processing_state_init = true;
