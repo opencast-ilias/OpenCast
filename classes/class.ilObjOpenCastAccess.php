@@ -209,12 +209,12 @@ class ilObjOpenCastAccess extends ilObjectPluginAccess
                 return $opencastDIC->acl_utils()->isUserOwnerOfEvent($user, $event)
                     && $objectSettings->getPermissionAllowSetOwn()
                     && $event->getProcessingState() !== Event::STATE_ENCODING
-                    && $event->getProcessingState() !== Event::STATE_FAILED;
+                    && !in_array($event->getProcessingState(), [Event::STATE_FAILED, Event::STATE_UNKNOWN], true);
             case self::ACTION_CUT:
                 return
                     self::hasPermission(self::PERMISSION_EDIT_VIDEOS, $ref_id)
                     && $event->hasPreviews()
-                    && $event->getProcessingState() !== Event::STATE_FAILED;
+                    && !in_array($event->getProcessingState(), [Event::STATE_FAILED, Event::STATE_UNKNOWN], true);
             case self::ACTION_DELETE_EVENT:
                 return
                     (self::hasPermission(self::PERMISSION_EDIT_VIDEOS)
@@ -227,7 +227,7 @@ class ilObjOpenCastAccess extends ilObjectPluginAccess
                         || ((self::hasPermission(self::PERMISSION_UPLOAD) || self::hasPermission(self::PERMISSION_RECORD))
                             && $opencastDIC->acl_utils()->isUserOwnerOfEvent($user, $event)))
                     && $event->getProcessingState() !== Event::STATE_ENCODING
-                    && $event->getProcessingState() !== Event::STATE_FAILED
+                    && !in_array($event->getProcessingState(), [Event::STATE_FAILED, Event::STATE_UNKNOWN], true)
                     && (!$event->isScheduled() || PluginConfig::getConfig(
                         PluginConfig::F_SCHEDULED_METADATA_EDITABLE
                     ) != PluginConfig::NO_METADATA);
@@ -235,7 +235,7 @@ class ilObjOpenCastAccess extends ilObjectPluginAccess
                 return
                     self::hasPermission(self::PERMISSION_EDIT_VIDEOS)
                     && $event->getProcessingState() !== Event::STATE_ENCODING
-                    && $event->getProcessingState() !== Event::STATE_FAILED;
+                    && !in_array($event->getProcessingState(), [Event::STATE_FAILED, Event::STATE_UNKNOWN], true);
             case self::ACTION_ADD_EVENT:
                 return
                     self::hasPermission(self::PERMISSION_UPLOAD);
@@ -303,7 +303,7 @@ class ilObjOpenCastAccess extends ilObjectPluginAccess
 
         $opencastDIC = OpencastDIC::getInstance();
         // owner can see failed videos
-        if ($event->getProcessingState() == $event::STATE_FAILED) {
+        if (in_array($event->getProcessingState(), [Event::STATE_FAILED, Event::STATE_UNKNOWN], true)) {
             return $opencastDIC->acl_utils()->isUserOwnerOfEvent($xoctUser, $event)
                 && ($objectSettings->getPermissionPerClip()
                     || self::hasPermission(self::PERMISSION_UPLOAD));

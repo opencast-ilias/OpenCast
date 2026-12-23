@@ -259,6 +259,7 @@ event_state_scheduled_offline#:#Preprocessing ongoing (Offline), not visible to 
 event_state_recording#:#Is currently being recorded, not visible to students.
 event_state_live_scheduled#:#Live Stream (not started yet). Open from %s.
 event_state_live_offline#:#Scheduled live Stream (Offline), not visible to students.
+event_state_unknown#:#Video is in an unknown state, please contact the support.
 event_state_live_running#:#Currently running Live Stream.
 event_title#:#Title
 event_update#:#Save
