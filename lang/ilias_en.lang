@@ -255,7 +255,7 @@ event_state_ready_for_cutting#:#Not published (ready for cutting), not yet visib
 event_state_running#:#Converting, not yet visible to students
 event_state_offline#:#Offline, not visible to students
 event_state_scheduled#:#Scheduled event, not visible to students.
-event_state_scheduled_offline#:#Preprocessing ongoing (Offline), not visible to students.
+event_state_scheduled_offline#:#Scheduled event (Offline), not visible to students.
 event_state_recording#:#Is currently being recorded, not visible to students.
 event_state_live_scheduled#:#Scheduled Live Stream
 event_state_live_offline#:#Scheduled live Stream (Offline), not visible to students.
