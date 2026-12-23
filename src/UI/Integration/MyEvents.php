@@ -35,6 +35,11 @@ class MyEvents implements DataRetrieval
     use Commons;
 
     /**
+     * Most events loaded at once, e.g. to count them or to filter them by their title
+     */
+    private const MAX_EVENTS = 1000;
+
+    /**
      * @readonly
      */
     private \ILIAS\Refinery\Factory $refinery;
@@ -401,7 +406,7 @@ class MyEvents implements DataRetrieval
      */
     private function getEvents(
         int $offset = 0,
-        int $limit = 1000,
+        int $limit = self::MAX_EVENTS,
         string $sort = 'title',
         string $order = 'ASC'
     ): array {
@@ -434,6 +439,29 @@ class MyEvents implements DataRetrieval
             // and paginate correctly across all pages.
             if ($sort === 'series') {
                 $sort = 'series_name';
+            }
+
+            // The filter for the title is sent as 'textFilter', which Opencast applies to all fields
+            // (series, presenters, ...). Its 'title' filter only matches whole titles. So the events are
+            // narrowed by 'textFilter' and then filtered by their title here, which also means the
+            // pagination has to happen here, see OpencastPageComponent#59.
+            $title_filter = $filter['textFilter'] ?? null;
+            if (is_string($title_filter) && $title_filter !== '') {
+                $events = $this->event_repository->getFiltered(
+                    $filter,
+                    '',
+                    [$xoct_user->getUserRoleName()],
+                    0,
+                    self::MAX_EVENTS,
+                    "$sort:$order",
+                    true
+                );
+                $events = array_values(array_filter(
+                    $events,
+                    static fn(Event $event): bool => mb_stripos($event->getTitle(), $title_filter) !== false
+                ));
+
+                return array_slice($events, $offset, $limit);
             }
 
             $events = $this->event_repository->getFiltered(
